@@ -1,0 +1,35 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath}
+\usepackage[hidelinks]{hyperref}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{9pt}
+\begin{document}
+{\Large\bfseries Math 336 Project Proposal}\par
+Alan Jiang
+
+\textbf{Selected paper.} S. Schnell and P. K. Maini (2000), \emph{Enzyme Kinetics
+at High Enzyme Concentration}, Bulletin of Mathematical Biology, 62(3), 483--499.
+\href{https://doi.org/10.1006/bulm.1999.0163}{doi:10.1006/bulm.1999.0163}.
+
+\textbf{Biological question.} When enzyme is abundant compared with substrate,
+which concentration is better described by a quasi-steady assumption, free substrate
+or the enzyme--substrate complex? How does starting with more enzyme affect
+the accuracy of the standard Michaelis--Menten time to half conversion?
+
+\textbf{Core model and analysis.} I will study the mass-action model
+$E+S\rightleftharpoons C\to E+P$. The two state variables are free substrate $s$
+and enzyme--substrate complex $c$. Conservation gives free enzyme $e=e_0-c$
+and product $p=s_0-s-c$. I will use the two nullclines to interpret the
+phase-plane trajectory and the conservation laws to identify the feasible region.
+
+\textbf{Computational work.} I will reconstruct the qualitative behavior of
+Figure~3(b) using its stated high-enzyme parameters. For the original investigation,
+I will vary the initial enzyme-to-substrate ratio with the paper's rate constants fixed,
+detect when the full model first reaches $p=s_0/2$, and compare it with the integrated
+standard Michaelis--Menten prediction. I expect small errors at low enzyme
+and larger underestimates at high enzyme, where substrate can bind rapidly
+while catalysis still takes time. I will report both figures, reproducible
+code, and the limits of this fixed-parameter, well-mixed model.
+\end{document}

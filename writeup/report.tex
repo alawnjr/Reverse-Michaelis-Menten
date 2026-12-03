@@ -1,0 +1,202 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=0.86in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,amsmath,graphicx,booktabs,xcolor}
+\usepackage[hidelinks]{hyperref}
+\definecolor{navy}{HTML}{14384D}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{7pt}
+\newcommand{\sectionname}[1]{\textcolor{navy}{#1}}
+\begin{document}
+{\Large\bfseries\color{navy} When Enzyme Is in Excess}\par
+{\large Quasi-steady states and the time to half conversion}\par
+Alan Jiang \hfill Math 336 · Dynamical Models in Biology
+
+\section*{\sectionname{1. Biological question and model}}
+When an enzyme binds a substrate, the substrate can disappear from the free pool before any
+product is made. How does this separation change the kinetics when the initial enzyme
+concentration is high? Schnell and Maini \cite{sm} studied which concentration can be treated as
+quasi-steady during the reaction. The first computation below reconstructs their high-enzyme
+phase-plane comparison. The second asks how much the standard Michaelis--Menten equation
+misestimates the time required to turn half the initial substrate into product.
+
+The model has one well-mixed reaction with reversible binding and irreversible catalysis,
+\[
+ E+S\ \underset{k_{-1}}{\overset{k_1}{\rightleftharpoons}}\ C
+ \ \xrightarrow{k_2}\ E+P .
+\]
+The concentrations $s,e,c,p$ denote free substrate, free enzyme, enzyme--substrate complex,
+and product. Each complex contains one enzyme and one substrate. Catalysis releases the
+enzyme and makes one product molecule. With no sources or sinks, the initial totals $s_0$
+and $e_0$ satisfy $s+c+p=s_0$ and $e+c=e_0$. Initially all substrate and enzyme are free,
+so $(s,e,c,p)(0)=(s_0,e_0,0,0)$. Mass action makes binding proportional to both free
+reactant concentrations and the other two fluxes proportional to $c$. Substituting
+$e=e_0-c$ into the full equations \cite[eqs.~11--16]{sm} gives
+\begin{align*}
+ \dot s &= -k_1(e_0-c)s+k_{-1}c, &
+ \dot c &= k_1(e_0-c)s-(k_{-1}+k_2)c, &
+ \dot p &= k_2c .
+\end{align*}
+The first two equations determine the dynamics. Product can be reconstructed as $p=s_0-s-c$.
+
+All rate constants are positive. The binding constant $k_1$ governs encounters between
+free enzyme and free substrate and has units $1/(\text{concentration}\cdot\text{time})$.
+The dissociation rate constant $k_{-1}$ governs complex breakup back into free reactants,
+and $k_2$ governs conversion to product. Both have units $1/\text{time}$. The numerical
+values $k_1=2$, $k_{-1}=1$, and $k_2=1$ come from the paper's Figure~3 example
+\cite{sm}. That example does not assign physical units to its numerical values,
+so concentrations and times are given in consistent concentration and time units.
+
+\section*{\sectionname{2. Conservation and feasible states}}
+The feasible region in the $(s,c)$ plane is $s\ge 0$, $0\le c\le e_0$, and $s+c\le s_0$.
+At $s=0$, $\dot s=k_{-1}c\ge0$. At $c=0$, $\dot c=k_1e_0s\ge0$, and at $c=e_0$,
+$\dot c=-(k_{-1}+k_2)e_0<0$. On $s+c=s_0$, the sum decreases at rate
+$\dot s+\dot c=-k_2c\le0$. The vector field therefore keeps the trajectory in the
+region. Product is nondecreasing, and the only equilibrium in the region for
+positive $e_0$ is $(s,c)=(0,0)$, corresponding to complete conversion $p=s_0$.
+
+\clearpage
+\section*{\sectionname{3. High-enzyme phase portrait}}
+Setting each derivative to zero separately gives two curves in the phase plane:
+\[
+ c_{\rm std}(s)=\frac{e_0s}{K_M+s},\qquad
+ c_{\rm rev}(s)=\frac{e_0s}{K_S+s},\qquad
+ K_M=\frac{k_{-1}+k_2}{k_1}=1,\quad K_S=\frac{k_{-1}}{k_1}=0.5.
+\]
+On the standard nullcline $\dot c=0$, so it marks where the complex switches
+between increasing and decreasing. On the reverse nullcline $\dot s=0$, so binding
+and dissociation balance in the free-substrate equation. Because $K_S<K_M$, the
+reverse nullcline lies above the standard one at every positive $s$.
+
+\begin{center}
+\includegraphics[width=0.92\linewidth]{results/phase_portrait.pdf}
+\end{center}
+\noindent{\small\textbf{Figure 1.} Reconstruction of the qualitative behavior in
+Schnell and Maini's Figure~3(b) \cite{sm}. LSODA integrates the full equations
+from $(s,c)=(1,0)$ over $0\le t\le10$ with $e_0=4.5$ and
+$(k_1,k_{-1},k_2)=(2,1,1)$. Arrows show the direction of time.
+The nullclines are clipped to $s+c\le1$.}
+
+Initially $\dot s=-9$ and $\dot c=9$, while $\dot p=0$. Free substrate therefore
+starts moving rapidly into the complex. The complex peaks at about
+$(s,c)=(0.178,0.679)$ at $t=0.279$, on the standard nullcline as expected from
+$\dot c=0$. Later the trajectory runs closer to the reverse nullcline. At $t=2$,
+the full solution gives $s\approx0.0218$ and $c\approx0.169$. At that same $s$,
+the reverse and standard curves give $c\approx0.188$ and $c\approx0.096$,
+respectively. Near the reverse nullcline, $\dot c\approx-k_2c$, because a small
+$\dot s$ leaves catalysis as the main loss from the remaining substrate pool.
+
+The paper's reverse-regime indicators are $k_2/(k_1e_0)$ and $s_0/e_0$
+\cite[eqs.~34 and 41]{sm}. Here they are $0.111$ and $0.222$. They express how
+rapid binding is relative to catalysis and how little of the enzyme can be bound
+initially. They are scale comparisons rather than numerical cutoffs.
+The published panel also shows a visible trajectory beyond $s+c=1$, despite
+the caption and text specifying $s_0=1$. The reconstruction follows the stated
+equations and initial conditions and recovers the qualitative approach to the
+reverse nullcline on the feasible concentration scale.
+
+\clearpage
+\section*{\sectionname{4. Original investigation: time to half conversion}}
+The phase portrait concerns how substrate is distributed between $s$ and $c$.
+To test the consequence for product formation, I varied $e_0/s_0$ while holding
+$s_0=1$ and the three rate constants fixed. The sweep used 41 log-spaced ratios
+from $0.01$ to $100$, plus the ratio $4.5$ from Figure~1. I expected the standard
+model to agree when enzyme was scarce and predict product formation too early
+at high enzyme, where rapid binding can leave much of the substrate in $c$.
+
+For the full model, LSODA locates the first upward crossing of
+$p-s_0/2=s_0/2-s-c=0$. Each integration stops at that event. The initial
+horizon is the larger of the standard prediction and $1/k_2$, and is doubled
+as needed. For the standard model, write $p_{\rm MM}=s_0-s_{\rm MM}$ and
+$\dot s_{\rm MM}=-V_{\max}s_{\rm MM}/(K_M+s_{\rm MM})$, with
+$V_{\max}=k_2e_0$ and $s_{\rm MM}(0)=s_0$. Integrating the separable equation
+from $s_0$ to $s_0/2$ gives
+\[
+ T_{\rm MM}=\frac{1}{V_{\max}}
+ \int_{s_0/2}^{s_0}\left(1+\frac{K_M}{s}\right)\mathrm{d}s
+ =\frac{s_0/2+K_M\ln 2}{k_2e_0}.
+\]
+In the full system, reaching $s=s_0/2$ can still leave substantial substrate
+bound in $c$. The event uses actual product to avoid counting that bound
+substrate as converted.
+
+\begin{center}
+\includegraphics[width=0.86\linewidth]{results/half_time_error.pdf}
+\end{center}
+\noindent{\small\textbf{Figure 2.} Original enzyme-concentration sweep with
+$s_0=1$ and $(k_1,k_{-1},k_2)=(2,1,1)$. The horizontal axis is logarithmic.
+Signed error is $100(T_{\rm MM}-T_{\rm full})/T_{\rm full}$. Negative values
+mean the standard model predicts half conversion too early. The highlighted
+point marks $e_0/s_0=4.5$.}
+
+\begin{center}
+\small
+\begin{tabular}{@{}rrrr@{}}
+\toprule
+$e_0/s_0$ & $T_{\rm full}$ (time units) & $T_{\rm MM}$ (time units) & Signed error \\
+\midrule
+0.01 & 119.851 & 119.315 & $-0.45\%$ \\
+4.5  & 0.90547 & 0.26514 & $-70.72\%$ \\
+100  & 0.70167 & 0.01193 & $-98.30\%$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\clearpage
+\section*{\sectionname{5. Interpretation and numerical verification}}
+The standard model predicted earlier half conversion at every sampled ratio,
+with the percentage discrepancy increasing across the sweep. At low enzyme,
+$c\le e_0$ bounds the size of the bound-substrate pool. The standard
+quasi-steady condition $e_0/(K_M+s_0)\ll1$ \cite[eq.~6]{sm} also supports
+the approximation there. At $e_0/s_0=4.5$, the standard calculation gives
+less than one-third of the full half-time.
+
+The high-enzyme limit can be understood using the unconverted substrate
+$u=s+c$. The full equations give $\dot u=-k_2u+k_2s$. For $e_0>s_0$, let
+$a=k_1(e_0-s_0)$. Since $c\le s_0$, the free-substrate equation implies
+$\dot s\le -as+k_{-1}s_0$. Consequently
+$s(t)\le s_0e^{-at}+k_{-1}s_0/a$. Even though $s(0)=s_0$, the integral
+of this bound over any fixed interval tends to zero as $e_0$ increases.
+The solution for $u$ then approaches $s_0e^{-k_2t}$, yielding
+$T_{\rm full}\to\ln(2)/k_2$. Here that limit is about $0.69315$, close to
+the computed $0.70167$ at ratio 100. The standard formula instead scales as
+$1/e_0$ because its rate is proportional to $V_{\max}$. This explains why
+the signed percentage error approaches $-100\%$ in this limit.
+
+All 42 integrations produced finite, positive event times. The main solver used
+relative and absolute tolerances of $10^{-9}$ and $10^{-12}$, respectively.
+Tightening them to $10^{-11}$ and $10^{-14}$ at ratios $0.01$, $1$, $4.5$,
+and $100$ changed the full half-times by at most $1.8\times10^{-8}$
+in relative terms. A separate Radau integration evolved all four species,
+including $\dot p=k_2c$, over the Figure~1 interval. Its enzyme and substrate
+balance residuals were below $1.5\times10^{-14}$ and $4.1\times10^{-15}$
+concentration units, respectively, and the largest concentration difference
+against the two-equation solution was below $1.4\times10^{-10}$. The solution
+started at the specified initial conditions, and the sampled concentrations
+were nonnegative with nondecreasing product. The companion Python source
+regenerates both figures and the half-time CSV.
+
+\section*{\sectionname{6. Limitations and conclusion}}
+The comparison uses one elementary, well-mixed mechanism and one fixed rate
+set. The full mass-action solution is the numerical reference for this mechanism.
+Experimental errors and the effects of mechanisms such as product inhibition
+are outside this comparison. For example, if product binds to the enzyme, the
+model could include a reversible enzyme--product complex and the corresponding
+conservation changes. A simpler follow-up within the current mechanism would
+repeat the sweep for several values of $k_2$, changing both the catalytic
+time scale and $K_M$.
+
+Together the two calculations show how fast binding and slower turnover can
+control different parts of the same reaction. Excess enzyme makes free substrate
+fall quickly, while production still requires the catalytic step. For these
+parameters the reverse nullcline captures the later phase-plane geometry,
+and the standard Michaelis--Menten equation substantially underestimates the
+time needed to form product at high enzyme concentration.
+
+\begin{thebibliography}{9}
+\bibitem{sm}
+Schnell, S., and Maini, P. K. (2000). Enzyme kinetics at high enzyme
+concentration. \emph{Bulletin of Mathematical Biology}, 62(3), 483--499.
+\href{https://doi.org/10.1006/bulm.1999.0163}{doi:10.1006/bulm.1999.0163}.
+\end{thebibliography}
+\end{document}
