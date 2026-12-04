@@ -1,8 +1,8 @@
 # Math 336 enzyme kinetics project
 
 The project reconstructs the qualitative high-enzyme phase portrait in
-Schnell and Maini's Figure 3(b) and runs an original sweep of the
-Michaelis–Menten prediction for time to 50% product formation.
+Schnell and Maini's Figure 3(b) and compares product formation in the full
+mass-action model, standard Michaelis–Menten model, and reverse QSSA.
 
 ## Run the experiment
 
@@ -22,18 +22,38 @@ following files. Use the optional output-directory argument to write
 them elsewhere.
 
 - [Phase portrait](results/phase_portrait.pdf)
-- [Half-time error plot](results/half_time_error.pdf)
-- [Half-time data for all 42 ratios](results/half_times.csv)
+- [Standard Michaelis–Menten half-time error plot](results/half_time_error.pdf)
+- [Standard Michaelis–Menten half-time data for all 42 ratios](results/half_times.csv)
+- [Product trajectories for four representative ratios](results/product_trajectories.pdf)
+- [Both models' product errors across all ratios](results/product_errors.pdf) and [error data](results/product_errors.csv)
 
 The paper's Figure 3(b) visibly extends past the feasible region for
 the initial concentrations in its caption. The reconstruction uses
 the stated equations and parameters and shows the trajectory in the
 region allowed by substrate conservation.
 
+### Product comparison
+
+The standard QSSA uses the integrated Michaelis–Menten rate law with
+\(s(0)=s_0\) and \(p=s_0-s\). The reverse QSSA uses the paper's matched
+solutions (29)–(30). These start with free substrate \(s_0\) and zero complex,
+then approach the slow solution \(c=s_0\exp(-k_2t)\). Product is reconstructed
+from the paper's substrate balance (15), \(p=s_0-s-c\). In the high-enzyme
+limit this recovers the paper's leading-order slow product curve,
+\(p=s_0[1-\exp(-k_2t)]\).
+
+At each ratio, both product errors are time-weighted RMSE over the same
+interval, from startup to the full model's first 95% product conversion.
+They are reported as percentages of \(s_0\). In the trajectory panels, the
+gray line marks \(p=s_0\). The reverse curve is evaluated throughout the
+sweep to show where the approximation fails. The CSV records both regime
+indicators, \(s_0/e_0\) and \(k_2/(k_1e_0)\), and flags sampled violations
+of concentration bounds or monotonic product formation.
+
 ## Report and presentation
 
 - [Four-page report](deliverables/report.pdf)
-- [Seven-slide presentation](deliverables/presentation.pdf)
+- [Nine-slide presentation](deliverables/presentation.pdf)
 - [Speaking notes with a seven-minute pacing guide](deliverables/presentation-notes.pdf)
 - [One-page proposal draft](deliverables/proposal.pdf)
 

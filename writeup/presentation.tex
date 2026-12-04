@@ -1,6 +1,7 @@
 \documentclass[aspectratio=169,11pt]{beamer}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern,amsmath,booktabs}
+\graphicspath{{results/}{../results/}}
 \definecolor{navy}{HTML}{14384D}
 \definecolor{rust}{HTML}{A33F26}
 \setbeamercolor{normal text}{fg=navy,bg=white}
@@ -21,12 +22,27 @@
 {\Huge\bfseries When enzyme is in excess\par}
 
 \medskip
-{\Large How long does it take to turn half the substrate into product?\par}
+{\Large Which model predicts product formation as enzyme concentration changes?\par}
 
 \vfill
 \small Model from Schnell and Maini, \emph{Bulletin of Mathematical Biology} 62 (2000), 483--499.
-\note{\textbf{0:00--0:50 | Motivation}\par\medskip
-Imagine adding a large amount of enzyme to a fixed amount of substrate. Free substrate may vanish quickly because it binds to enzyme, but it still has to pass through catalysis to become product. Schnell and Maini asked which concentration can be treated as quasi-steady when enzyme is abundant. I reconstructed their high-enzyme phase portrait and asked how much the usual Michaelis--Menten model misestimates the time to half conversion.}
+\note{\textbf{0:00--0:05 | Title}\par\medskip
+Today I'll look at what happens when enzyme is in excess.}
+\end{frame}
+
+\begin{frame}{Motivation}
+\textbf{Biological question}\par
+How does adding more enzyme change how quickly product forms?
+
+\bigskip
+\textbf{Why it matters}\par
+Free substrate can disappear quickly into the enzyme--substrate complex while product is still forming slowly.
+
+\bigskip
+\textbf{Purpose of the model}\par
+Track free substrate, bound substrate, and product to test when each approximation predicts product formation accurately.
+\note{\textbf{0:05--0:55 | Motivation}\par\medskip
+If I add more enzyme to a fixed amount of substrate, how much sooner will I get product? Free substrate can drop quickly because it binds to enzyme. At that point some of the starting substrate is sitting in the complex and still has to pass through catalysis before it becomes product. If we only look at free substrate, we can miss that distinction. Schnell and Maini used a model to ask which concentration settles quickly when enzyme is abundant. I'll use their model to track the free, bound, and converted pools separately and compare the standard and reverse approximations with the full mass-action model.}
 \end{frame}
 
 \begin{frame}{Binding and catalysis change different pools}
@@ -52,33 +68,48 @@ $(s,e,c,p)=(s_0,e_0,0,0)$
 \end{columns}
 \vfill
 \small Well-mixed mass action with irreversible product formation. Equations 11--16 in Schnell and Maini.
-\note{\textbf{0:50--2:05 | Model}\par\medskip
+\note{\textbf{0:55--2:05 | Model}\par\medskip
 The four concentrations are free substrate, free enzyme, complex, and product.
 Binding is proportional to both free reactants. Dissociation and catalysis are proportional to complex. Dissociation returns substrate, while catalysis makes product and releases enzyme for reuse. The model assumes well-mixed reactants and an irreversible product step. One complex contains one enzyme and one substrate, so both totals are conserved. This lets me solve for free substrate and complex and reconstruct product. At startup the complex is zero, so product formation starts with zero slope even though free substrate starts falling.}
 \end{frame}
 
-\begin{frame}{Two nullclines describe the phase plane}
+\begin{frame}{Which concentration adjusts quickly?}
+Adding the mass-action equations gives $\dot s+\dot c=-k_2c$.
+\medskip
+\begin{columns}[T,onlytextwidth]
+\column{.48\textwidth}
+\textbf{Standard Michaelis--Menten}
+
+Complex adjusts quickly as free substrate changes slowly.
 \[
- \underbrace{c=\frac{e_0s}{K_M+s}}_{\dot c=0\,\text{(standard)}}\qquad
- \underbrace{c=\frac{e_0s}{K_S+s}}_{\dot s=0\,\text{(reverse)}}
+\begin{aligned}
+ \dot c\approx0 &\implies c\approx\frac{e_0s}{K_M+s},\\[4pt]
+ \dot s &\approx-k_2c\approx-\frac{k_2e_0s}{K_M+s}.
+\end{aligned}
 \]
+\column{.48\textwidth}
+\textbf{Reverse quasi-steady state}
+
+Excess enzyme binds free substrate quickly. Catalysis then drains the complex.
+\[
+\begin{aligned}
+ \dot s\approx0 &\implies c\approx\frac{e_0s}{K_S+s},\\[4pt]
+ \dot c &\approx-k_2c.
+\end{aligned}
+\]
+\end{columns}
+\medskip
 \[
  K_M=\frac{k_{-1}+k_2}{k_1},\qquad K_S=\frac{k_{-1}}{k_1}
 \]
-\medskip
-\begin{itemize}
-\item On the standard curve, complex formation balances its loss.
-\item On the reverse curve, binding balances release of free substrate.
-\item When $\dot s\approx0$, the complex declines at about $\dot c\approx-k_2c$.
-\end{itemize}
-\note{\textbf{2:05--3:05 | Phase-plane analysis}\par\medskip
-A nullcline is a curve where one derivative vanishes. Setting the complex derivative to zero gives the standard curve. The standard denominator includes catalysis because the complex can be lost either by breaking apart or making product. Setting the free substrate derivative to zero gives the reverse curve. When free substrate changes slowly, adding the equations shows that the complex falls at roughly the catalytic rate. The reverse regime makes sense when enzyme is abundant and binding uses up only a small fraction of it.}
+\note{\textbf{2:05--3:05 | Fast and slow dynamics}\par\medskip
+Start with the sum of the two equations. Binding and dissociation cancel because they only move substrate between pools. When enzyme is scarce, the complex adjusts while free substrate changes little during startup. Set the complex derivative to zero, collect the complex terms, and solve for the standard nullcline. Substitute that expression into the sum to get the Michaelis--Menten rate law. With excess enzyme, the roles switch after startup. Free substrate drops on a time scale of roughly one over the binding rate times the initial enzyme concentration. On the slower catalytic time scale, free substrate adjusts to the changing complex. Setting its derivative near zero gives the reverse curve, and the sum says the complex then falls at roughly the catalytic rate.}
 \end{frame}
 
 \begin{frame}{After startup, the trajectory follows the reverse curve}
 \begin{columns}[c,onlytextwidth]
 \column{.69\textwidth}
-\includegraphics[width=\linewidth]{results/phase_portrait.pdf}
+\includegraphics[width=\linewidth]{phase_portrait.pdf}
 \column{.29\textwidth}
 $s_0=1,\ e_0=4.5$
 
@@ -89,51 +120,69 @@ The complex peaks at $t\approx0.28$. The trajectory then moves toward the origin
 \end{columns}
 \vspace{0.3em}
 \small Reconstruction of Schnell and Maini, Fig.~3(b), using its stated parameters.
-\note{\textbf{3:05--4:20 | Reproduced result}\par\medskip
+\note{\textbf{3:05--3:55 | Reproduced result}\par\medskip
 Time starts at the lower right. Free substrate falls as complex builds, moving the trajectory up and left. The maximum complex concentration is about 0.68, where the trajectory crosses the dotted standard nullcline. Later the solid line approaches the dashed reverse curve more closely. At time two the complex is about 0.169. At the same free substrate concentration, the dashed curve gives about 0.188 and the dotted curve about 0.096. I used the caption's starting values. The original printed panel extends past the conservation bound for those values, so the plots have different concentration scales.}
 \end{frame}
 
-\begin{frame}{Half conversion measures actual product}
-\[
- p=s_0-s-c=\frac{s_0}{2}
- \qquad\text{(full model)}
-\]
-\[
- T_{\rm MM}=\frac{s_0/2+K_M\ln 2}{k_2e_0}
- \qquad\text{(standard model)}
-\]
+\begin{frame}{Compare three predictions for product formation}
+Sweep $e_0/s_0$ from $0.01$ to $100$ at fixed $s_0$ and rate constants.
+
 \medskip
-Sweep $e_0/s_0$ from $0.01$ to $100$ while holding $s_0$ and the rates fixed.
+\textbf{Full model} \quad Solve the mass-action equations and use $p=s_0-s-c$.
+
+\medskip
+\textbf{Standard QSSA} \quad Use the standard rate law with $s_{\rm MM}(0)=s_0$
+and $p_{\rm MM}=s_0-s_{\rm MM}$.
+
+\medskip
+\textbf{Reverse QSSA} \quad Match fast binding to slow catalytic decay.
 \[
- \text{Signed error}=100\frac{T_{\rm MM}-T_{\rm full}}{T_{\rm full}}.
+ c_{\rm rev}=s_0\big(e^{-k_2t}-e^{-k_1e_0t}\big),\qquad
+ s_{\rm rev}=s_0e^{-k_1e_0t}+\frac{K_S}{e_0}c_{\rm rev}.
 \]
-\note{\textbf{4:20--5:10 | Original experiment}\par\medskip
-I expected the standard model to agree at low enzyme and predict too short a half-time at high enzyme. For each ratio I stopped the full solver when actual product reached half the starting substrate. Counting disappearing free substrate would also count the material bound in the complex. For the standard equation, I integrated the one-variable Michaelis--Menten law down to half its initial substrate. A negative error means the standard result is early.}
+Start at $(s_0,0)$ and use $p_{\rm rev}=s_0-s_{\rm rev}-c_{\rm rev}$.
+\vfill
+\footnotesize Matched reverse solution from Schnell and Maini, equations 29--30.
+\note{\textbf{3:55--4:45 | Original experiment}\par\medskip
+I varied the starting enzyme concentration while keeping all the other settings fixed. For the full model, I solve for free and bound substrate and use the substrate balance for product. The standard model predicts product from its single substrate variable. For the reverse model, I use the paper's matched solution. The fast exponential captures startup and the slow exponential captures catalytic decay. Their difference starts the complex at zero, and the substrate balance gives zero initial product. I expected the standard curve to work better at low enzyme and the reverse curve to work better at high enzyme.}
 \end{frame}
 
-\begin{frame}{The standard model increasingly underestimates half-time}
+\begin{frame}{Product predictions change with enzyme concentration}
 \begin{columns}[c,onlytextwidth]
-\column{.68\textwidth}
-\includegraphics[width=\linewidth]{results/half_time_error.pdf}
-\column{.30\textwidth}
-\footnotesize All times in consistent time units.
-
-\smallskip
-\begin{tabular}{@{}rrr@{}}
-\toprule
-$e_0/s_0$ & Full & Standard \\
-\midrule
-$0.01$ & 119.851 & 119.315 \\
-$4.5$  & 0.9055 & 0.2651 \\
-$100$  & 0.7017 & 0.0119 \\
-\bottomrule
-\end{tabular}
+\column{.70\textwidth}
+\includegraphics[width=\linewidth,height=.75\textheight,keepaspectratio]{product_trajectories.pdf}
+\column{.28\textwidth}
+\textbf{Low enzyme}\\
+The reverse curve can exceed the available substrate.
 
 \medskip
-At high enzyme, the full half-time approaches $\ln(2)/k_2\approx0.693$.
+\textbf{High enzyme}\\
+The reverse curve closely tracks the full model.
 \end{columns}
-\note{\textbf{5:10--6:15 | Sweep result}\par\medskip
-At ratio 0.01 the times nearly coincide. At 4.5, the ratio from the phase portrait, the standard prediction is about 71 percent early. At 100, the full reaction still requires about 0.70 time units, while the standard model predicts about 0.012. With a large excess of enzyme, most unconverted substrate binds very quickly and then decays roughly exponentially at rate k-two. That gives a half-time near log two divided by k-two. The standard time scales as one over the initial enzyme concentration.}
+\note{\textbf{4:45--5:30 | Product trajectories}\par\medskip
+The dark line is the full model. At ratio 0.1, the dotted standard curve stays close to it. The dashed reverse curve overshoots the gray line, which marks all the substrate we started with. That overshoot is an unphysical prediction outside the reverse approximation's regime. At 4.5, the ratio from the phase portrait, the reverse curve is much closer to the full curve. At 100, those curves nearly overlap, while the standard model predicts product forming almost immediately.}
+\end{frame}
+
+\begin{frame}{Each approximation works best in a different regime}
+\begin{columns}[c,onlytextwidth]
+\column{.65\textwidth}
+\includegraphics[width=\linewidth]{product_errors.pdf}
+\column{.33\textwidth}
+\small Product RMSE as a percentage of $s_0$, from startup to $95\%$ conversion in the full model.
+
+\medskip
+\footnotesize
+\begin{tabular}{@{}rrr@{}}
+\toprule
+$e_0/s_0$ & Std.\ QSSA & Rev.\ QSSA \\
+\midrule
+$4.5$ & $28.64\%$ & $3.73\%$ \\
+$100$ & $40.10\%$ & $0.14\%$ \\
+\bottomrule
+\end{tabular}
+\end{columns}
+\note{\textbf{5:30--6:15 | Quantifying the error}\par\medskip
+For each ratio, I calculate root mean square error over time, expressed as a percentage of the starting substrate. Both approximations use the same window, ending when the full model reaches 95 percent conversion. Both axes use logarithmic scales. The standard error is smallest at low enzyme. At ratio 100 the reverse error is only 0.14 percent, while the standard error is about 40 percent. With so much enzyme, most remaining substrate quickly becomes bound, and the catalytic step controls how rapidly product can form.}
 \end{frame}
 
 \begin{frame}{Catalysis still sets the pace at high enzyme}
@@ -154,6 +203,6 @@ S. Schnell and P. K. Maini,
 \emph{Enzyme Kinetics at High Enzyme Concentration}, Bull.~Math.~Biol.
 62 (2000), 483--499. \href{https://doi.org/10.1006/bulm.1999.0163}{DOI 10.1006/bulm.1999.0163}.
 \note{\textbf{6:15--7:00 | Limitations and close}\par\medskip
-Both figures show the difference between getting substrate into the complex and completing catalysis. Our sweep uses one mechanism and one set of rate constants. It leaves out product binding, which could reduce free enzyme if the product binds back. A follow-up could vary the catalytic rate and ask how that changes the discrepancy. The main conclusion for this model is that added enzyme can make binding very fast while product formation still has a finite catalytic time scale.}
+The phase portrait and product curves show the difference between getting substrate into the complex and completing catalysis. Our sweep uses one mechanism and one set of rate constants. It leaves out product binding, which could reduce free enzyme if the product binds back. A follow-up could vary the catalytic rate and ask how that changes the discrepancy. The main conclusion for this model is that added enzyme can make binding very fast while product formation still has a finite catalytic time scale.}
 \end{frame}
 \end{document}

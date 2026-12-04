@@ -1,4 +1,4 @@
-"""Reproduce the high-enzyme phase portrait and measure product half-time error."""
+"""Reproduce the phase portrait and compare three models of product formation."""
 
 import argparse
 import csv
@@ -13,6 +13,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from scipy.integrate import solve_ivp
 from scipy.optimize import brentq
+from scipy.special import wrightomega
 
 
 @dataclass(frozen=True)
@@ -84,17 +85,81 @@ def mm_half_time(e0):
     return (S0 / 2 + RATES.km * np.log(2)) / (RATES.catalysis * e0)
 
 
+def standard_product(times, e0):
+    """Invert the integrated standard Michaelis-Menten rate law."""
+    ratio = S0 / RATES.km
+    log_argument = np.log(ratio) + ratio - RATES.catalysis * e0 * times / RATES.km
+    return S0 - RATES.km * wrightomega(log_argument)
+
+
+def reverse_state(times, e0):
+    """Matched fast and slow solutions of Schnell and Maini, eqs. (29)-(30)."""
+    fast = np.exp(-RATES.binding * e0 * times)
+    slow = np.exp(-RATES.catalysis * times)
+    c = S0 * (slow - fast)
+    s = S0 * fast + RATES.ks * c / e0
+    return s, c
+
+
+def until_event(e0, event, end, *, dense=False, rtol=RTOL, atol=ATOL):
+    for _ in range(12):
+        solution = integrate(e0, end, event=event, dense=dense, rtol=rtol, atol=atol)
+        if solution.t_events[0].size:
+            event_time = solution.t_events[0][0]
+            event_state = solution.y_events[0][0]
+            if abs(event(event_time, event_state)) > 1e-8:
+                raise RuntimeError(f"Product event residual too large for e0={e0:g}")
+            return solution
+        end *= 2
+    raise RuntimeError(f"Did not reach {event.__name__} for e0={e0:g}")
+
+
 def full_half_time(e0, *, rtol=RTOL, atol=ATOL):
     end = max(mm_half_time(e0), 1 / RATES.catalysis)
-    for _ in range(12):
-        solution = integrate(e0, end, event=half_product, rtol=rtol, atol=atol)
-        if solution.t_events[0].size:
-            event_state = solution.y_events[0][0]
-            if abs(half_product(0, event_state)) > 1e-8:
-                raise RuntimeError(f"Product event residual too large for e0={e0:g}")
-            return solution.t_events[0][0]
-        end *= 2
-    raise RuntimeError(f"Did not reach 50% product for e0={e0:g}")
+    solution = until_event(e0, half_product, end, rtol=rtol, atol=atol)
+    return solution.t_events[0][0]
+
+
+def product_95(t, state):
+    s, c = state
+    return 0.05 * S0 - s - c
+
+
+product_95.terminal = True
+product_95.direction = 1
+
+
+def compare_products(results):
+    comparisons = []
+    errors = []
+    for ratio, e0, t_full, t_mm, _ in results:
+        solution = until_event(e0, product_95, 4 * t_full, dense=True)
+        end = solution.t_events[0][0]
+        # Resolve startup as well as the longer interval to 95% conversion.
+        startup = min(10 / (RATES.binding * e0), end)
+        times = np.unique(np.r_[np.linspace(0, end, 401), np.linspace(0, startup, 101)])
+        full_s, full_c = solution.sol(times)
+        reverse_s, reverse_c = reverse_state(times, e0)
+        full = S0 - full_s - full_c
+        standard = standard_product(times, e0)
+        reverse = S0 - reverse_s - reverse_c  # Substrate balance, eq. (15).
+
+        products = np.array([full, standard, reverse])
+        if not np.isfinite(products).all() or np.max(np.abs(products[:, 0])) > 1e-12:
+            raise RuntimeError(f"Invalid product history at e0/s0={ratio:g}")
+        if abs(standard_product(t_mm, e0) - S0 / 2) > 1e-12:
+            raise RuntimeError(f"Standard product and half-time disagree at e0/s0={ratio:g}")
+
+        difference = 100 * (products[1:] - full) / S0
+        rmse = np.sqrt(np.trapezoid(difference**2, times, axis=1) / end)
+        reverse_unphysical = np.any(
+            (reverse_s < -1e-8) | (reverse_c < -1e-8) | (reverse_c > e0 + 1e-8)
+            | (reverse < -1e-8) | (reverse > S0 + 1e-8)
+        ) or np.any(np.diff(reverse) < -1e-8)
+        comparisons.append((ratio, e0, times, full, standard, reverse))
+        errors.append((ratio, e0, end, *rmse, S0 / e0,
+                       RATES.catalysis / (RATES.binding * e0), reverse_unphysical))
+    return comparisons, errors
 
 
 def sweep():
@@ -216,12 +281,54 @@ def error_figure(results, destination):
     finish_figure(figure, ax, destination)
 
 
-def finish_figure(figure, ax, destination):
-    ax.set_axisbelow(True)
-    ax.grid(axis="y", color="#e0e7ec", linewidth=0.7)
-    ax.spines[["top", "right"]].set_visible(False)
+def product_figure(comparisons, destination):
+    figure, axes = plt.subplots(2, 2, figsize=(7.6, 5.3), layout="constrained")
+    models = (
+        ("Full mass action", FULL_COLOR, "-"),
+        ("Standard QSSA", STANDARD_COLOR, ":"),
+        ("Reverse QSSA", REVERSE_COLOR, "--"),
+    )
+    for ax, target in zip(axes.flat, (0.1, 1, FIGURE_ENZYME / S0, 100)):
+        ratio, _, times, *products = min(comparisons, key=lambda row: abs(row[0] - target))
+        ax.axhline(S0, color="#677381", linewidth=0.8, alpha=0.6)
+        for values, (label, color, style) in zip(products, models):
+            ax.plot(times, values, style, color=color, linewidth=2, label=label)
+        ax.set(title=rf"$e_0/s_0={ratio:g}$", xlim=(0, times[-1]))
+    figure.supxlabel("Time (time units)")
+    figure.supylabel("Product, $p$ (concentration units)")
+    handles, labels = axes[0, 0].get_legend_handles_labels()
+    figure.legend(handles, labels, loc="outside upper center", ncols=3, frameon=False)
+    finish_figure(figure, axes, destination)
+
+
+def product_error_figure(errors, destination):
+    figure, ax = plt.subplots(figsize=(6.3, 3.65), layout="constrained")
+    ratios, _, _, standard, reverse, *_ = zip(*errors)
+    ax.plot(ratios, standard, ":o", color=STANDARD_COLOR, linewidth=2,
+            markersize=3, label="Standard QSSA")
+    ax.plot(ratios, reverse, "--o", color=REVERSE_COLOR, linewidth=2,
+            markersize=3, label="Reverse QSSA")
+    ax.set(xscale="log", yscale="log",
+           xlabel="Initial enzyme-to-substrate ratio, $e_0/s_0$",
+           ylabel="Product RMSE (% of initial substrate)")
+    ax.legend(frameon=False)
+    finish_figure(figure, ax, destination)
+
+
+def finish_figure(figure, axes, destination):
+    for ax in np.asarray(axes).flat:
+        ax.set_axisbelow(True)
+        ax.grid(axis="y", color="#e0e7ec", linewidth=0.7)
+        ax.spines[["top", "right"]].set_visible(False)
     figure.savefig(destination, metadata={"CreationDate": None})
     plt.close(figure)
+
+
+def write_csv(path, header, rows):
+    with path.open("w", newline="") as stream:
+        writer = csv.writer(stream, lineterminator="\n")
+        writer.writerow(header)
+        writer.writerows(rows)
 
 
 def main():
@@ -232,14 +339,18 @@ def main():
     phase = integrate(FIGURE_ENZYME, PHASE_END, dense=True)
     results = sweep()
     verify(phase, results)
+    comparisons, errors = compare_products(results)
 
     outdir.mkdir(parents=True, exist_ok=True)
-    with (outdir / "half_times.csv").open("w", newline="") as stream:
-        writer = csv.writer(stream, lineterminator="\n")
-        writer.writerow(("e0_over_s0", "e0", "t50_full", "t50_mm", "signed_error_pct"))
-        writer.writerows(results)
+    write_csv(outdir / "half_times.csv",
+              ("e0_over_s0", "e0", "t50_full", "t50_mm", "signed_error_pct"), results)
+    write_csv(outdir / "product_errors.csv",
+              ("e0_over_s0", "e0", "t95_full", "standard_rmse_pct_s0", "reverse_rmse_pct_s0",
+               "s0_over_e0", "k2_over_k1e0", "reverse_unphysical"), errors)
     phase_figure(phase, outdir / "phase_portrait.pdf")
     error_figure(results, outdir / "half_time_error.pdf")
+    product_figure(comparisons, outdir / "product_trajectories.pdf")
+    product_error_figure(errors, outdir / "product_errors.pdf")
 
 
 if __name__ == "__main__":
